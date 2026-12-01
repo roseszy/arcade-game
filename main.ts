@@ -25,7 +25,11 @@ function copyTree(srcDir: string, destDir: string): void {
 
 function main(): void {
   const repoRoot = new URL('.', import.meta.url).pathname;
-  if (existsSync(OUT)) rmSync(OUT, { recursive: true, force: true });
+  if (existsSync(OUT)) {
+    for (const name of readdirSync(OUT)) {
+      rmSync(join(OUT, name), { recursive: true, force: true });
+    }
+  }
   mkdirSync(OUT, { recursive: true });
   copyTree(join(repoRoot, 'game'), join(OUT, 'game'));
   copyTree(join(repoRoot, 'screenshots'), join(OUT, 'screenshots'));
