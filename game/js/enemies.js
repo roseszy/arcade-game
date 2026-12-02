@@ -223,7 +223,15 @@ export class Enemies {
         ctx.arc(3, 0, 3, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.kind === 'brute') {
-        // Armoured brute: heavy ring + horns.
+        // Armoured brute: heavy ring + horns, wrapped in a red glow so the
+        // big one reads against the dark even when the shot is shrunk.
+        const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, e.radius * 2.2);
+        halo.addColorStop(0, flash ? 'rgba(255,255,255,0.45)' : 'rgba(255, 93, 122, 0.35)');
+        halo.addColorStop(1, 'rgba(255, 93, 122, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 2.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = flash ? '#ffffff' : e.color;
         ctx.beginPath();
         ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
@@ -247,7 +255,14 @@ export class Enemies {
         ctx.lineTo(e.radius * 0.4, -e.radius * 0.8);
         ctx.fill();
       } else if (e.kind === 'splitter') {
-        // Splitter: a ringed jelly that wobbles as it closes in.
+        // Splitter: a ringed jelly that wobbles as it closes in, glowing teal.
+        const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, e.radius * 2.2);
+        halo.addColorStop(0, flash ? 'rgba(255,255,255,0.45)' : 'rgba(92, 225, 200, 0.35)');
+        halo.addColorStop(1, 'rgba(92, 225, 200, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 2.2, 0, Math.PI * 2);
+        ctx.fill();
         const wob = 1 + Math.sin(time * 6 + e.phase) * 0.08;
         ctx.scale(wob, 1 / wob);
         ctx.fillStyle = flash ? '#ffffff' : e.color;
@@ -267,7 +282,15 @@ export class Enemies {
         ctx.arc(7, -4, 3.5, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.kind === 'darter') {
-        // Darter: a sharp arrowhead, stretched along its charge.
+        // Darter: a sharp arrowhead, stretched along its charge, with a
+        // yellow glow so its telegraphed burst reads at a glance.
+        const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, e.radius * 2.6);
+        halo.addColorStop(0, flash ? 'rgba(255,255,255,0.5)' : 'rgba(232, 255, 92, 0.4)');
+        halo.addColorStop(1, 'rgba(232, 255, 92, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 2.6, 0, Math.PI * 2);
+        ctx.fill();
         ctx.rotate(Math.atan2(WORLD.lampY - e.y, WORLD.lampX - e.x));
         const stretch = e.burstActive ? 1.5 : 1;
         ctx.scale(stretch, 1);

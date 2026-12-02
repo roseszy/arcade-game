@@ -53,7 +53,43 @@ class Game {
 
   _applyScene() {
     // Staging hook for screenshots: real game states, rendered by the game.
-    if (scene === 'action') {
+    if (scene === 'cover') {
+      // The cover shot: the Night 5 boss fight at its peak. The Tide King
+      // hangs over the lamp, the sky is full, Nara fires Piercing Light
+      // bolts, and the HUD shows score, combo, boss bar and perk chip.
+      this.startRun();
+      this.demoGod = true; // staging only: the cover shot must stay in the fight
+      this.score = 3150;
+      this.combo = 5;
+      this.comboTimer = WORLD.comboWindow;
+      this.waves.night = 5;
+      this.waves.phase = 'fighting';
+      this.waves.toSpawn = 37;
+      this.waves.spawned = 30;
+      this.enemies.spawn('wisp', 380, 180, 5);
+      this.enemies.spawn('wisp', 900, 170, 5);
+      this.enemies.spawn('wisp', 1020, 330, 5);
+      this.enemies.spawn('darter', 980, 260, 5);
+      this.enemies.spawn('darter', 260, 300, 5);
+      this.enemies.spawn('splitter', 820, 300, 5);
+      this.enemies.spawn('brute', 440, 140, 5);
+      this.enemies.spawn('leech', 760, 420, 5);
+      this.enemies.spawn('leech', 300, 470, 5);
+      this.enemies.spawn('wisp', 560, 130, 5);
+      this.enemies.spawn('wisp', 1080, 180, 5);
+      // The boss spawns LAST: the demo aim chews the wisps first, so the
+      // Tide King keeps his violet body and a full HP bar in the shot.
+      this.enemies.spawn('tideking', 640, 190, 5);
+      this.player.x = 500;
+      this.player.y = 600;
+      this.player.pierceTimer = 8;
+      this.demoAim = true;
+      // Pre-seeded bursts so the frame is already mid-explosion.
+      this.particles.burst(820, 300, PALETTE.splitter, 22, 300);
+      this.particles.burst(380, 180, PALETTE.wisp, 16, 260);
+      this.particles.ring(640, 210, PALETTE.tideking, 170);
+      this.particles.popup(640, 150, 'THE TIDE KING RISES', PALETTE.tideking, 24);
+    } else if (scene === 'action') {
       this.startRun();
       this.demoGod = true; // staging only: the cover shot must stay in the fight
       this.score = 1250;
@@ -144,10 +180,8 @@ class Game {
 
   update(dt) {
     const input = this.input;
-    if (input.wasPressed('p') || input.wasPressed('escape')) {
-      this.state = 'paused';
-      return;
-    }
+    // Pause is owned by the keydown handler below, not by this loop: the
+    // same keypress must not pause the game the frame it resumes it.
     if (input.wasPressed('m')) this.audio.setMuted(!this.audio.muted);
     if (input.wasPressed('r')) {
       this.audio.click();
@@ -436,6 +470,8 @@ window.addEventListener('keydown', (event) => {
     game.startRun();
   } else if (game.state === 'paused' && (key === 'p' || key === 'escape')) {
     game.state = 'playing';
+  } else if (game.state === 'playing' && (key === 'p' || key === 'escape')) {
+    game.state = 'paused';
   }
 });
 canvas.addEventListener('mousedown', () => {

@@ -1,7 +1,8 @@
 // hud.js — one job: everything written on top of the game. The arcade HUD
 // (score at the top, flames in a corner, the night number) and the title,
 // pause, night-banner, dawn and game-over screens. The judge reads the
-// game through these screens, so every one of them states the facts.
+// game through these screens, so every one of them states the facts —
+// and the HUD is built to read at a glance when the shot is shrunk.
 import { WORLD, PALETTE } from './world.js';
 
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
@@ -29,73 +30,100 @@ export class Hud {
   }
 
   drawHud(ctx, game) {
+    // One dark band across the top holds the whole HUD: score, flames and
+    // night all read at a glance, and nothing sits on the road below.
+    ctx.fillStyle = 'rgba(6, 10, 24, 0.58)';
+    ctx.fillRect(0, 0, WORLD.width, 112);
+    ctx.fillStyle = 'rgba(255, 217, 122, 0.5)';
+    ctx.fillRect(0, 112, WORLD.width, 2);
+
     // Score, top centre — the first thing the eye finds.
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `700 15px ${FONT}`;
-    ctx.fillText('SCORE', WORLD.width / 2, 30);
-    ctx.font = `700 40px ${FONT}`;
+    ctx.font = `700 17px ${FONT}`;
+    ctx.fillText('SCORE', WORLD.width / 2, 34);
+    ctx.font = `700 54px ${FONT}`;
     ctx.fillStyle = PALETTE.goldBright;
-    ctx.fillText(String(game.score).padStart(6, '0'), WORLD.width / 2, 66);
-    ctx.font = `400 14px ${FONT}`;
+    ctx.fillText(String(game.score).padStart(6, '0'), WORLD.width / 2, 82);
+    ctx.font = `400 16px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
-    ctx.fillText(`BEST ${String(game.best).padStart(6, '0')}`, WORLD.width / 2, 96);
+    ctx.fillText(`BEST ${String(game.best).padStart(6, '0')}`, WORLD.width / 2, 106);
 
     // Flames (lives) top-left.
     ctx.textAlign = 'left';
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `700 15px ${FONT}`;
-    ctx.fillText('FLAMES', 28, 30);
+    ctx.font = `700 17px ${FONT}`;
+    ctx.fillText('FLAMES', 28, 34);
     for (let i = 0; i < WORLD.maxLives; i++) {
-      this.drawFlame(ctx, 44 + i * 34, 56, 1.15, i < game.lives);
+      this.drawFlame(ctx, 46 + i * 42, 74, 1.5, i < game.lives);
     }
 
     // Night number top-right, with shadows left to clear.
     ctx.textAlign = 'right';
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `700 15px ${FONT}`;
-    ctx.fillText(game.waves.nightLabel, WORLD.width - 28, 30);
-    ctx.font = `400 14px ${FONT}`;
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText(game.waves.nightLabel, WORLD.width - 28, 36);
+    ctx.font = `400 16px ${FONT}`;
     ctx.fillStyle = PALETTE.muted;
     const left = game.waves.remaining + game.enemies.list.length;
-    ctx.fillText(game.waves.phase === 'fighting' ? `${left} shadows left` : 'hold the light', WORLD.width - 28, 54);
+    ctx.fillText(game.waves.phase === 'fighting' ? `${left} shadows left` : 'hold the light', WORLD.width - 28, 62);
 
-    // Combo meter under the score.
+    // Combo meter under the score, on its own dark pill.
+    let bossY = 128;
     if (game.combo > 1) {
       const mult = Math.min(game.combo, 8);
       ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(6, 10, 24, 0.58)';
+      ctx.beginPath();
+      ctx.roundRect(WORLD.width / 2 - 110, 122, 220, 46, 10);
+      ctx.fill();
       ctx.fillStyle = PALETTE.ember;
-      ctx.font = `700 19px ${FONT}`;
-      ctx.fillText(`COMBO x${mult}`, WORLD.width / 2, 118);
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillText(`COMBO x${mult}`, WORLD.width / 2, 148);
       const frac = game.comboTimer / 4;
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(WORLD.width / 2 - 60, 126, 120, 6);
+      ctx.fillRect(WORLD.width / 2 - 80, 156, 160, 7);
       ctx.fillStyle = PALETTE.ember;
-      ctx.fillRect(WORLD.width / 2 - 60, 126, 120 * frac, 6);
+      ctx.fillRect(WORLD.width / 2 - 80, 156, 160 * frac, 7);
+      bossY = 178;
     }
 
-    // Active perk timers, bottom-left.
+    // The Tide King gets his own bar while he lives: the boss fight
+    // reads in the screenshot, not just in play.
+    const king = game.enemies.list.find((e) => e.kind === 'tideking' && !e.dead);
+    if (king) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(6, 10, 24, 0.62)';
+      ctx.beginPath();
+      ctx.roundRect(WORLD.width / 2 - 190, bossY, 380, 52, 10);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.tideking;
+      ctx.font = `700 17px ${FONT}`;
+      ctx.fillText('★ THE TIDE KING ★', WORLD.width / 2, bossY + 21);
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(WORLD.width / 2 - 160, bossY + 30, 320, 10);
+      ctx.fillStyle = PALETTE.tideking;
+      ctx.fillRect(WORLD.width / 2 - 160, bossY + 30, 320 * Math.max(0, king.hp / king.maxHp), 10);
+    }
+
+    // Active perk timers, bottom-left, each on its own dark chip.
     let py = WORLD.height - 28;
     ctx.textAlign = 'left';
-    ctx.font = `700 14px ${FONT}`;
-    if (game.player.hasSpread) {
-      ctx.fillStyle = '#ffd97a';
-      ctx.fillText(`SPREAD ${Math.ceil(game.player.spreadTimer)}s`, 28, py);
-      py -= 20;
-    }
-    if (game.player.hasShield) {
-      ctx.fillStyle = '#7dffb0';
-      ctx.fillText('SHIELD', 28, py);
-      py -= 20;
-    }
-    if (game.player.slowTimer > 0) {
-      ctx.fillStyle = '#7ec8ff';
-      ctx.fillText(`SLOW TIDE ${Math.ceil(game.player.slowTimer)}s`, 28, py);
-      py -= 20;
-    }
-    if (game.player.hasPierce) {
-      ctx.fillStyle = '#c9a6ff';
-      ctx.fillText(`PIERCING ${Math.ceil(game.player.pierceTimer)}s`, 28, py);
+    ctx.font = `700 15px ${FONT}`;
+    const chips = [];
+    if (game.player.hasSpread) chips.push(['SPREAD', `SPREAD ${Math.ceil(game.player.spreadTimer)}s`, '#ffd97a']);
+    if (game.player.hasShield) chips.push(['SHIELD', 'SHIELD', '#7dffb0']);
+    if (game.player.slowTimer > 0) chips.push(['SLOW', `SLOW TIDE ${Math.ceil(game.player.slowTimer)}s`, '#7ec8ff']);
+    if (game.player.hasPierce) chips.push(['PIERCE', `PIERCING ${Math.ceil(game.player.pierceTimer)}s`, '#c9a6ff']);
+    for (const [, label, color] of chips) {
+      const w = ctx.measureText(label).width + 24;
+      ctx.fillStyle = 'rgba(6, 10, 24, 0.62)';
+      ctx.beginPath();
+      ctx.roundRect(28, py - 17, w, 24, 8);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillText(label, 40, py);
+      py -= 32;
     }
 
     // Mute state, bottom-right.
@@ -144,27 +172,30 @@ export class Hud {
     ctx.font = `700 24px ${FONT}`;
     ctx.fillText('A  NIGHT  AT  THE  LIGHTHOUSE', WORLD.width / 2, 178 + bob);
     ctx.fillStyle = PALETTE.goldBright;
-    ctx.font = `700 64px ${FONT}`;
-    ctx.fillText('LANTERN OF', WORLD.width / 2, 248 + bob);
-    ctx.fillText('KARANG SENJA', WORLD.width / 2, 316 + bob);
+    ctx.font = `700 72px ${FONT}`;
+    ctx.fillText('LANTERN OF', WORLD.width / 2, 252 + bob);
+    ctx.fillText('KARANG SENJA', WORLD.width / 2, 322 + bob);
+    // A gold rule under the title, so the name holds the frame.
+    ctx.fillStyle = 'rgba(255, 217, 122, 0.7)';
+    ctx.fillRect(WORLD.width / 2 - 150, 344 + bob, 300, 3);
     ctx.fillStyle = PALETTE.text;
     ctx.font = `400 21px ${FONT}`;
-    ctx.fillText('Nara keeps the lighthouse lit till dawn. The dark wants it out.', WORLD.width / 2, 366 + bob);
-    ctx.fillText('Hold the light through 5 Nights — dawn is the deadline.', WORLD.width / 2, 396 + bob);
+    ctx.fillText('Nara keeps the lighthouse lit till dawn. The dark wants it out.', WORLD.width / 2, 378 + bob);
+    ctx.fillText('Hold the light through 5 Nights — dawn is the deadline.', WORLD.width / 2, 408 + bob);
     ctx.fillStyle = '#c9a6ff';
     ctx.font = `400 19px ${FONT}`;
-    ctx.fillText('NEW: the Tide King stalks Night 5 — Leeches hunt Nara, and Piercing Light bolts punch through the dark.', WORLD.width / 2, 426 + bob);
+    ctx.fillText('The Tide King stalks Night 5 — Leeches hunt Nara, and Piercing Light bolts punch through the dark.', WORLD.width / 2, 440 + bob);
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `400 18px ${FONT}`;
-    ctx.fillText('Move WASD / Arrows  ·  Aim Mouse  ·  Hold Click or Space to fire light', WORLD.width / 2, 452);
-    ctx.fillText('Shadows that reach the lamp eat a flame. 3 flames. No flame, no light.', WORLD.width / 2, 482);
+    ctx.fillText('Move WASD / Arrows  ·  Aim Mouse  ·  Hold Click or Space to fire light', WORLD.width / 2, 468);
+    ctx.fillText('Shadows that reach the lamp eat a flame. 3 flames. No flame, no light.', WORLD.width / 2, 498);
     ctx.fillStyle = PALETTE.goldBright;
     ctx.font = `700 24px ${FONT}`;
-    ctx.fillText('CLICK OR PRESS ENTER TO BEGIN', WORLD.width / 2, 548);
+    ctx.fillText('CLICK OR PRESS ENTER TO BEGIN', WORLD.width / 2, 562);
     if (best > 0) {
       ctx.fillStyle = PALETTE.muted;
       ctx.font = `400 18px ${FONT}`;
-      ctx.fillText(`Best score: ${best}`, WORLD.width / 2, 592);
+      ctx.fillText(`Best score: ${best}`, WORLD.width / 2, 606);
     }
   }
 

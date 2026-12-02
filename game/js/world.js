@@ -23,6 +23,19 @@ export const PALETTE = {
   skyTop: '#0a1030',
   skyMid: '#182a5e',
   skyLow: '#274b7a',
+  // Warm gold haze that hangs over the sea line behind the lamp.
+  horizonGlow: '#e8a04c',
+  horizonCore: '#ffd97a',
+  // Slow-drifting cloud banks, darker than the sky, lit from below.
+  cloud: '#0e1a3e',
+  cloudLit: '#2a3f74',
+  // Mist ribbons that slide along the sea line.
+  fog: 'rgba(170, 200, 255, 0.10)',
+  fogBright: 'rgba(190, 215, 255, 0.16)',
+  // Moonlight shimmer on the water.
+  moonShimmer: 'rgba(255, 244, 200, 0.35)',
+  // Gold sparkle where the lamp beam kisses the sea.
+  lampShimmer: 'rgba(255, 217, 122, 0.5)',
   seaDeep: '#071527',
   seaTop: '#0e2f52',
   gold: '#ffd97a',

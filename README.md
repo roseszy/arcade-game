@@ -27,6 +27,11 @@ screen shake and hit-stop; synthesised WebAudio SFX and music (no audio files);
 pause, mute and instant restart; best score saved in localStorage; endless
 nights after the dawn breaks.
 
+**Presentation:** the HUD keeps score, flames, night and the Tide King's health
+bar in one band across the top, readable at a glance; the night is painted in
+layers — drifting clouds, fog on the sea line, moonlight on the water and the
+lamp beam's light pool sliding across the waves.
+
 **Play it:** open `game/index.html` in a desktop browser — static files only,
 no build step, no network requests.
 
@@ -34,7 +39,7 @@ no build step, no network requests.
 
 - `game/` — the playable game (`index.html`, `style.css`, `js/` modules)
 - `game/js/main.js` — state machine, frame loop, collisions, scoring
-- `game/js/enemies.js` — the four shadow kinds and their movement
+- `game/js/enemies.js` — the six shadow kinds and their movement
 - `game/js/waves.js` — the night director: 5 Nights, banners, difficulty curve
 - `game/js/player.js` — Nara and her light-skiff
 - `game/js/projectiles.js` — light bolts and shadow orbs

@@ -80,7 +80,15 @@ export class Player {
     const blink = this.invulnerable > 0 && Math.floor(time * 14) % 2 === 0;
     if (blink) ctx.globalAlpha = 0.35;
 
-    // Glow halo.
+    // Glow halo: a wide soft wash plus a hot core, so Nara reads as the
+    // brightest thing on the water after the lamp itself.
+    const halo = ctx.createRadialGradient(this.x, this.y, 6, this.x, this.y, 96);
+    halo.addColorStop(0, 'rgba(255, 217, 122, 0.4)');
+    halo.addColorStop(1, 'rgba(255, 217, 122, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 96, 0, Math.PI * 2);
+    ctx.fill();
     const glow = ctx.createRadialGradient(this.x, this.y, 4, this.x, this.y, 62);
     glow.addColorStop(0, 'rgba(255, 217, 122, 0.7)');
     glow.addColorStop(1, 'rgba(255, 217, 122, 0)');
