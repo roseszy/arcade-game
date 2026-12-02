@@ -91,6 +91,11 @@ export class Hud {
     if (game.player.slowTimer > 0) {
       ctx.fillStyle = '#7ec8ff';
       ctx.fillText(`SLOW TIDE ${Math.ceil(game.player.slowTimer)}s`, 28, py);
+      py -= 20;
+    }
+    if (game.player.hasPierce) {
+      ctx.fillStyle = '#c9a6ff';
+      ctx.fillText(`PIERCING ${Math.ceil(game.player.pierceTimer)}s`, 28, py);
     }
 
     // Mute state, bottom-right.
@@ -98,6 +103,21 @@ export class Hud {
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `400 13px ${FONT}`;
     ctx.fillText(game.audio.muted ? 'MUTED (M)' : 'M mute · P pause', WORLD.width - 28, WORLD.height - 28);
+  }
+
+  drawHint(ctx, text) {
+    // Bottom-centre gold text on a dark pill — the first-night onboarding.
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = `700 18px ${FONT}`;
+    const w = ctx.measureText(text).width + 36;
+    ctx.fillStyle = 'rgba(6, 10, 24, 0.65)';
+    ctx.beginPath();
+    ctx.roundRect(WORLD.width / 2 - w / 2, WORLD.height - 76, w, 40, 20);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.goldBright;
+    ctx.fillText(text, WORLD.width / 2, WORLD.height - 49);
+    ctx.restore();
   }
 
   drawBanner(ctx, title, sub, alpha) {
@@ -131,6 +151,9 @@ export class Hud {
     ctx.font = `400 21px ${FONT}`;
     ctx.fillText('Nara keeps the lighthouse lit till dawn. The dark wants it out.', WORLD.width / 2, 366 + bob);
     ctx.fillText('Hold the light through 5 Nights — dawn is the deadline.', WORLD.width / 2, 396 + bob);
+    ctx.fillStyle = '#c9a6ff';
+    ctx.font = `400 19px ${FONT}`;
+    ctx.fillText('NEW: the Tide King stalks Night 5 — Leeches hunt Nara, and Piercing Light bolts punch through the dark.', WORLD.width / 2, 426 + bob);
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `400 18px ${FONT}`;
     ctx.fillText('Move WASD / Arrows  ·  Aim Mouse  ·  Hold Click or Space to fire light', WORLD.width / 2, 452);

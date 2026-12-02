@@ -1,7 +1,7 @@
 // main.js — one job: run the game. The state machine (title / playing /
 // paused / dawn / game over), the frame loop, collisions, scoring, combo and
 // near-miss bonuses, and the ?scene= hook that stages the game for screenshots.
-import { WORLD, PALETTE, dist2 } from './world.js';
+import { WORLD, PALETTE, dist2, pick } from './world.js';
 import { InputState } from './input.js';
 import { AudioEngine } from './audio.js';
 import { Particles } from './particles.js';
@@ -39,6 +39,8 @@ class Game {
     this.comboTimer = 0;
     this.deathCause = '';
     this.time = 0;
+    this.runTime = 0;
+    this.hint = null;
     this.beamAngle = -0.6;
     this.bannerAlpha = 0;
     this.newBest = false;
@@ -66,6 +68,7 @@ class Game {
       this.enemies.spawn('darter', 980, 330, 2);
       this.enemies.spawn('splitter', 300, 300, 2);
       this.enemies.spawn('brute', 760, 150, 2);
+      this.enemies.spawn('leech', 700, 430, 2);
       this.enemies.spawn('wisp', 560, 130, 2);
       this.enemies.spawn('wisp', 220, 160, 2);
       this.enemies.spawn('darter', 1080, 220, 2);
@@ -104,6 +107,8 @@ class Game {
     this.comboTimer = 0;
     this.deathCause = '';
     this.newBest = false;
+    this.runTime = 0;
+    this.hint = null;
     this.player.reset();
     this.enemies.clear();
     this.bolts.clear();
@@ -172,6 +177,11 @@ class Game {
       this.audio.waveHorn();
       this.bannerAlpha = 1;
     }
+    if (events.boss) {
+      this.audio.waveHorn();
+      this.particles.popup(WORLD.lampX, 300, 'THE TIDE KING RISES', PALETTE.tideking, 26);
+      this.particles.addShake(10);
+    }
     if (events.breather) {
       this.powerups.drop('spread', 300 + Math.random() * 680, 240);
       this.particles.popup(WORLD.lampX, 300, 'NIGHT CLEARED — TAKE A BREATH', PALETTE.heal, 22);
@@ -184,13 +194,23 @@ class Game {
     }
     this.bannerAlpha = Math.max(0, this.bannerAlpha - dt * 0.45);
 
+    // Run clock + first-night onboarding hints.
+    this.runTime += dt;
+    this.hint = null;
+    if (this.waves.night === 1) {
+      if (this.runTime < 4) this.hint = 'Move with WASD / Arrows — the lamp behind you is what you guard';
+      else if (this.runTime < 8) this.hint = 'Hold CLICK or SPACE to fire light';
+      else if (this.runTime < 12) this.hint = 'Shadows that reach the lamp eat a flame — 3 flames, then dark';
+    }
+
     this.player.update(dt, input, (x, y, a) => {
       this.bolts.spawnPlayerBolt(x, y, a);
       this.audio.shoot();
     });
-    this.enemies.update(dt, this.time, this.player, (e) => this.onLampReached(e));
-    const orb = this.enemies.takePendingOrb();
-    if (orb) this.bolts.spawnShadowOrb(orb.x, orb.y, orb.angle);
+    this.enemies.update(dt, this.time, this.player, (e) => this.onLampReached(e), this.waves.night);
+    for (const orb of this.enemies.takePendingOrbs()) {
+      this.bolts.spawnShadowOrb(orb.x, orb.y, orb.angle);
+    }
     this.bolts.update(dt);
     this.powerups.update(dt, this.player, (kind) => this.applyPowerup(kind));
     this.particles.update(dt);
@@ -212,6 +232,7 @@ class Game {
     if (kind === 'spread') this.player.spreadTimer = def.seconds;
     if (kind === 'shield') this.player.shieldTimer = def.seconds;
     if (kind === 'slow') this.player.slowTimer = def.seconds;
+    if (kind === 'pierce') this.player.pierceTimer = def.seconds;
     if (kind === 'flame') this.lives = Math.min(WORLD.maxLives, this.lives + 1);
     this.particles.popup(this.player.x, this.player.y - 30, def.label, def.color, 20);
     this.particles.ring(this.player.x, this.player.y, def.color, 70);
@@ -222,12 +243,15 @@ class Game {
       if (bolt.kind === 'shadow') continue;
       for (const e of this.enemies.list) {
         if (e.dead) continue;
+        if (bolt.hit && bolt.hit.has(e.id)) continue;
         const rr = (bolt.radius + e.radius) ** 2;
         if (dist2(bolt.x, bolt.y, e.x, e.y) < rr) {
-          bolt.life = 0;
+          if (bolt.hit) bolt.hit.add(e.id);
+          // Piercing Light: the bolt punches through and keeps flying.
+          if (!this.player.hasPierce) bolt.life = 0;
           const killed = this.enemies.damage(e, bolt.damage);
           if (killed) this.onEnemyKilled(e);
-          break;
+          if (!this.player.hasPierce) break;
         }
       }
     }
@@ -246,9 +270,14 @@ class Game {
       this.score += 50 * mult;
       this.particles.popup(e.x, e.y - 24, `DARING +${50 * mult}`, PALETTE.ember, 19);
     }
-    this.particles.burst(e.x, e.y, e.color, e.kind === 'brute' ? 42 : 20, e.kind === 'brute' ? 340 : 260);
-    this.particles.ring(e.x, e.y, e.color, e.kind === 'brute' ? 130 : 70);
-    if (e.kind === 'brute') {
+    this.particles.burst(e.x, e.y, e.color, e.kind === 'tideking' ? 60 : e.kind === 'brute' ? 42 : 20, e.kind === 'tideking' ? 420 : e.kind === 'brute' ? 340 : 260);
+    this.particles.ring(e.x, e.y, e.color, e.kind === 'tideking' ? 200 : e.kind === 'brute' ? 130 : 70);
+    if (e.kind === 'tideking') {
+      this.audio.brutePop();
+      this.particles.addHitStop(0.15);
+      this.particles.addShake(12);
+      this.particles.popup(e.x, e.y - 44, 'TIDE KING DOWN +1500', PALETTE.tideking, 24);
+    } else if (e.kind === 'brute') {
       this.audio.brutePop();
       this.particles.addHitStop(0.07);
       this.particles.addShake(7);
@@ -257,6 +286,10 @@ class Game {
     }
     this.particles.popup(e.x, e.y, `+${gained}`, PALETTE.goldBright, 18);
     this.enemies.split(e, this.waves.night);
+    if (e.kind === 'leech') {
+      // A leech kill always pays a perk — hunt the fast one, get the gift.
+      this.powerups.drop(pick(['spread', 'shield', 'slow', 'pierce']), e.x, e.y);
+    }
     this.powerups.maybeDrop(e.x, e.y, this.lives);
   }
 
@@ -365,6 +398,7 @@ class Game {
 
     if (this.state === 'playing' || this.state === 'paused') {
       this.hud.drawHud(ctx, this);
+      if (this.state === 'playing' && this.hint) this.hud.drawHint(ctx, this.hint);
     }
     if (this.state === 'title') this.hud.drawTitle(ctx, this.best, this.time);
     if (this.state === 'paused') this.hud.drawPaused(ctx);

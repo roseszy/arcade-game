@@ -10,7 +10,7 @@ export const NIGHT_NAMES = [
   'NIGHT 2 — The Tide Rises',
   'NIGHT 3 — Darters in the Dark',
   'NIGHT 4 — The Splitting Deep',
-  'NIGHT 5 — The Brutes of Dawn',
+  'NIGHT 5 — The Tide King Rises',
 ];
 
 export const NIGHT_SUBS = [
@@ -19,13 +19,14 @@ export const NIGHT_SUBS = [
   'They come faster now. Watch the edges.',
   'Darters charge in bursts — dodge, then strike.',
   'Splitters break apart. Finish the pieces.',
-  'Brutes spit shadow. Keep the lamp alive till sunrise.',
+  'Something huge rides the tide. Bring it down before dawn.',
 ];
 
 function nightMix(night) {
   // Returns [kind, weight] pairs; later nights add meaner kinds.
   const mix = [['wisp', 10]];
   if (night >= 2) mix.push(['darter', 3 + night]);
+  if (night >= 2) mix.push(['leech', 2 + night]);
   if (night >= 3) mix.push(['splitter', 2 + night]);
   if (night >= 4) mix.push(['brute', 1 + Math.floor(night / 2)]);
   return mix;
@@ -56,6 +57,7 @@ export class WaveDirector {
     this.toSpawn = 0;
     this.spawned = 0;
     this.endless = false;
+    this.bossSpawned = false;
   }
 
   startRun() {
@@ -123,6 +125,12 @@ export class WaveDirector {
         events.breather = true;
         events.night = this.night;
       }
+    }
+    // The Night 5 boss rises halfway through the night's spawn.
+    if (this.night === 5 && !this.bossSpawned && this.spawned >= Math.floor(this.toSpawn * 0.5)) {
+      this.bossSpawned = true;
+      enemies.spawn('tideking', 640, -60, 5);
+      events.boss = true;
     }
     return events;
   }

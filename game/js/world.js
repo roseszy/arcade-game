@@ -36,6 +36,8 @@ export const PALETTE = {
   brute: '#ff5d7a',
   splitter: '#5ce1c8',
   darter: '#e8ff5c',
+  leech: '#ff8ad8',
+  tideking: '#c94bff',
   text: '#f5e9c8',
   muted: '#b9c4e8',
   danger: '#ff5470',

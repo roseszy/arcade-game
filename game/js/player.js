@@ -17,6 +17,7 @@ export class Player {
     this.spreadTimer = 0;
     this.shieldTimer = 0;
     this.slowTimer = 0;
+    this.pierceTimer = 0;
     this.alive = true;
     this.trail = [];
   }
@@ -37,6 +38,7 @@ export class Player {
     this.spreadTimer = Math.max(0, this.spreadTimer - dt);
     this.shieldTimer = Math.max(0, this.shieldTimer - dt);
     this.slowTimer = Math.max(0, this.slowTimer - dt);
+    this.pierceTimer = Math.max(0, this.pierceTimer - dt);
 
     if (input.firing && this.fireTimer <= 0) {
       this.fireTimer = WORLD.fireInterval;
@@ -54,6 +56,10 @@ export class Player {
 
   get hasShield() {
     return this.shieldTimer > 0;
+  }
+
+  get hasPierce() {
+    return this.pierceTimer > 0;
   }
 
   get hasSpread() {

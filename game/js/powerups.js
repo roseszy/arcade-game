@@ -6,6 +6,7 @@ export const POWERUP_TYPES = {
   spread: { color: '#ffd97a', label: 'SPREAD LANTERN', seconds: 12 },
   shield: { color: '#7dffb0', label: 'SHIELD RING', seconds: 20 },
   slow: { color: '#7ec8ff', label: 'SLOW TIDE', seconds: 8 },
+  pierce: { color: '#c9a6ff', label: 'PIERCING LIGHT', seconds: 10 },
   flame: { color: '#ff6b35', label: '+1 FLAME', seconds: 0 },
 };
 
@@ -17,7 +18,7 @@ export class Powerups {
 
   maybeDrop(x, y, lives) {
     if (Math.random() > this.dropChance) return;
-    const kinds = ['spread', 'shield', 'slow'];
+    const kinds = ['spread', 'shield', 'slow', 'pierce'];
     if (lives < WORLD.maxLives && Math.random() < 0.18) kinds.push('flame');
     this.drop(pick(kinds), x, y);
   }
@@ -70,7 +71,7 @@ export class Powerups {
       ctx.font = '700 15px "Trebuchet MS", Verdana, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(p.kind === 'spread' ? 'S' : p.kind === 'shield' ? 'O' : p.kind === 'slow' ? 'T' : '+', 0, 1);
+      ctx.fillText(p.kind === 'spread' ? 'S' : p.kind === 'shield' ? 'O' : p.kind === 'slow' ? 'T' : p.kind === 'pierce' ? 'P' : '+', 0, 1);
       ctx.restore();
     }
     ctx.textBaseline = 'alphabetic';

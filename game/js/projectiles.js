@@ -16,6 +16,7 @@ export class Projectiles {
       radius: 6,
       life: 1.4,
       damage: 1,
+      hit: new Set(),
     });
   }
 

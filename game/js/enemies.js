@@ -8,11 +8,14 @@ export const ENEMY_TYPES = {
   darter: { radius: 14, hp: 1, score: 100, speed: 150, color: PALETTE.darter, name: 'Darter' },
   splitter: { radius: 24, hp: 3, score: 150, speed: 62, color: PALETTE.splitter, name: 'Splitter' },
   brute: { radius: 34, hp: 6, score: 300, speed: 42, color: PALETTE.brute, name: 'Brute' },
+  leech: { radius: 11, hp: 1, score: 150, speed: 185, color: PALETTE.leech, name: 'Leech' },
+  tideking: { radius: 52, hp: 24, score: 1500, speed: 30, color: PALETTE.tideking, name: 'Tide King' },
 };
 
 export class Enemies {
   constructor() {
     this.list = [];
+    this._pendingOrbs = [];
   }
 
   spawn(kind, x, y, night) {
@@ -34,6 +37,8 @@ export class Enemies {
       burstActive: false,
       burstLeft: 0,
       shootTimer: rand(2.2, 3.6),
+      summonTimer: rand(4, 6),
+      heading: 0,
       nearMissArmed: false,
       nearMissDone: false,
       flash: 0,
@@ -52,14 +57,24 @@ export class Enemies {
     this.spawn(kind, x, y, night);
   }
 
-  update(dt, time, player, onLampReached) {
+  update(dt, time, player, onLampReached, night = 1) {
     for (const e of this.list) {
       e.flash = Math.max(0, e.flash - dt);
       const toLamp = angleTo(e.x, e.y, WORLD.lampX, WORLD.lampY);
       let vx = Math.cos(toLamp) * e.speed;
       let vy = Math.sin(toLamp) * e.speed;
 
-      if (e.kind === 'wisp') {
+      if (e.kind === 'leech') {
+        // Hunts Nara herself, not the lamp: fast zigzag at the player.
+        const toPlayer = player.alive
+          ? angleTo(e.x, e.y, player.x, player.y)
+          : toLamp;
+        e.heading = toPlayer;
+        const perp = toPlayer + Math.PI / 2;
+        const wob = Math.sin(time * 7 + e.phase) * 110;
+        vx = Math.cos(toPlayer) * e.speed + Math.cos(perp) * wob;
+        vy = Math.sin(toPlayer) * e.speed + Math.sin(perp) * wob;
+      } else if (e.kind === 'wisp') {
         // Drifts in a sine wobble while closing in.
         const perp = toLamp + Math.PI / 2;
         const wob = Math.sin(time * 2.4 + e.phase) * e.wobble;
@@ -88,15 +103,33 @@ export class Enemies {
         if (e.shootTimer <= 0 && player.alive) {
           e.shootTimer = rand(2.6, 3.8);
           const aim = angleTo(e.x, e.y, player.x, player.y);
-          this._pendingOrb = { x: e.x, y: e.y, angle: aim };
+          this._pendingOrbs.push({ x: e.x, y: e.y, angle: aim });
+        }
+      } else if (e.kind === 'tideking') {
+        // The Night 5 boss: slow advance, fan of orbs, and it calls wisps.
+        e.shootTimer -= dt;
+        if (e.shootTimer <= 0 && player.alive) {
+          e.shootTimer = rand(3.2, 4.2);
+          const aim = angleTo(e.x, e.y, player.x, player.y);
+          for (const off of [-0.35, 0, 0.35]) {
+            this._pendingOrbs.push({ x: e.x, y: e.y, angle: aim + off });
+          }
+        }
+        e.summonTimer -= dt;
+        if (e.summonTimer <= 0) {
+          e.summonTimer = rand(5.5, 6.5);
+          for (const off of [-34, 34]) {
+            this.spawn('wisp', e.x + off, e.y + 24, night);
+          }
         }
       }
 
       e.x += vx * dt;
       e.y += vy * dt;
 
-      // Reached the lamp: the dark eats a flame.
-      if (dist2(e.x, e.y, WORLD.lampX, WORLD.lampY) < (WORLD.lampRadius + e.radius * 0.5) ** 2) {
+      // Reached the lamp: the dark eats a flame. Leeches never do this —
+      // they hunt Nara, so they only cost a flame on body contact.
+      if (e.kind !== 'leech' && dist2(e.x, e.y, WORLD.lampX, WORLD.lampY) < (WORLD.lampRadius + e.radius * 0.5) ** 2) {
         e.dead = true;
         e.reachedLamp = true;
         onLampReached(e);
@@ -105,11 +138,11 @@ export class Enemies {
     this.list = this.list.filter((e) => !e.dead);
   }
 
-  // The brute's pending orb, if one was queued this frame (main.js fires it).
-  takePendingOrb() {
-    const orb = this._pendingOrb || null;
-    this._pendingOrb = null;
-    return orb;
+  // Pending shadow orbs queued this frame (main.js fires them).
+  takePendingOrbs() {
+    const orbs = this._pendingOrbs || [];
+    this._pendingOrbs = [];
+    return orbs;
   }
 
   damage(enemy, amount) {
@@ -132,7 +165,64 @@ export class Enemies {
       const flash = e.flash > 0;
       ctx.save();
       ctx.translate(e.x, e.y);
-      if (e.kind === 'brute') {
+      if (e.kind === 'tideking') {
+        // The Tide King: an oversized crowned ring, violet and glowing.
+        const pulse = 1 + Math.sin(time * 3 + e.phase) * 0.04;
+        ctx.scale(pulse, pulse);
+        const halo = ctx.createRadialGradient(0, 0, 10, 0, 0, e.radius * 2.1);
+        halo.addColorStop(0, flash ? 'rgba(255,255,255,0.45)' : 'rgba(201, 75, 255, 0.35)');
+        halo.addColorStop(1, 'rgba(201, 75, 255, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = flash ? '#ffffff' : e.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = flash ? '#ffffff' : '#2a0a44';
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 0.66, 0, Math.PI * 2);
+        ctx.fill();
+        // Crown spikes around the top.
+        ctx.fillStyle = flash ? '#ffffff' : PALETTE.gold;
+        for (const sx of [-36, -18, 0, 18, 36]) {
+          ctx.beginPath();
+          ctx.moveTo(sx - 8, -e.radius + 6);
+          ctx.lineTo(sx, -e.radius - 18);
+          ctx.lineTo(sx + 8, -e.radius + 6);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Glowing eyes.
+        ctx.fillStyle = '#ffe9ad';
+        ctx.beginPath();
+        ctx.arc(-16, -8, 6, 0, Math.PI * 2);
+        ctx.arc(16, -8, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (e.kind === 'leech') {
+        // Leech: a small magenta dart with a pulsing tail, nose at the player.
+        ctx.rotate(e.heading || 0);
+        const pulse = 1 + Math.sin(time * 11 + e.phase) * 0.2;
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(-14 * pulse, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = flash ? '#ffffff' : e.color;
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(-10, -8);
+        ctx.lineTo(-5, 0);
+        ctx.lineTo(-10, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#3d0a2e';
+        ctx.beginPath();
+        ctx.arc(3, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (e.kind === 'brute') {
         // Armoured brute: heavy ring + horns.
         ctx.fillStyle = flash ? '#ffffff' : e.color;
         ctx.beginPath();
@@ -217,18 +307,19 @@ export class Enemies {
       }
       ctx.restore();
 
-      // Health pips for the tough ones.
+      // Health pips for the tough ones (wider bar for the boss).
       if (e.maxHp > 1) {
+        const bw = e.kind === 'tideking' ? 96 : 40;
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(e.x - 20, e.y - e.radius - 12, 40, 5);
+        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw, 5);
         ctx.fillStyle = e.color;
-        ctx.fillRect(e.x - 20, e.y - e.radius - 12, 40 * (e.hp / e.maxHp), 5);
+        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw * (e.hp / e.maxHp), 5);
       }
     }
   }
 
   clear() {
     this.list.length = 0;
-    this._pendingOrb = null;
+    this._pendingOrbs = [];
   }
 }

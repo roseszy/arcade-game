@@ -7,8 +7,9 @@
 An original arcade game for the [make.fun "Make the best arcade game" bounty](https://make.fun/bounty/best-arcade-game-20261201-2000).
 
 **The story:** Nara, keeper of the lighthouse of Karang Senja, must hold its light
-through the longest night of the year. Shadow wisps, darters, splitters and brutes
-swarm in from the dark to smother the lamp before dawn. Five Nights stand between
+through the longest night of the year. Shadow wisps, darters, splitters, brutes
+and leeches swarm in from the dark to smother the lamp before dawn — and on Night 5
+the Tide King himself rises from the tide. Five Nights stand between
 Nara and sunrise — dawn is the deadline.
 
 **How to play:** move with WASD / arrow keys, aim with the mouse, hold click or
@@ -16,9 +17,12 @@ Space to fire bolts of light. Shadows that reach the lamp eat one of its 3 flame
 shadows that touch Nara cost a flame too. Lose all 3 flames and the light goes out.
 
 **Systems inside:** 5 Nights with escalating spawn patterns and enemy mixes;
-4 enemy kinds (Wisp, Darter, Splitter, Brute) with distinct movement and attacks;
-combo multiplier up to x8; near-miss bonus and daring close-range bonus; 3 perks
-(Spread Lantern, Shield Ring, Slow Tide) plus a rare +1 Flame drop; particles,
+6 enemy kinds (Wisp, Darter, Splitter, Brute, Leech — which hunts Nara herself —
+and the Night 5 boss, the Tide King, who fans shadow orbs and summons wisps);
+combo multiplier up to x8; near-miss bonus and daring close-range bonus; 4 perks
+(Spread Lantern, Shield Ring, Slow Tide, Piercing Light — bolts that punch through)
+plus a rare +1 Flame drop, and every Leech kill drops a perk; on-screen hints teach
+the first 10 seconds; particles,
 screen shake and hit-stop; synthesised WebAudio SFX and music (no audio files);
 pause, mute and instant restart; best score saved in localStorage; endless
 nights after the dawn breaks.
